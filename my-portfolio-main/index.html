@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sunil Kumar · Flutter · production-grade architecture</title>
+  <!-- premium fonts & icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    *{margin:0; padding:0; box-sizing:border-box;}
+    :root {
+      --bg-deep: #0b0d19;
+      --bg-elevated: #141824;
+      --bg-card: #1a1e2e;
+      --bg-hover: #232842;
+      --primary: #7c5cf0;
+      --primary-glow: #6c4fe0;
+      --secondary: #3ed9ff;
+      --accent: #ff9f5c;
+      --text-bright: #ffffff;
+      --text-soft: #cbd0ec;
+      --text-muted: #8d94b8;
+      --border-dim: rgba(124, 92, 240, 0.25);
+      --border-glow: rgba(62, 217, 255, 0.5);
+      --shadow-heavy: 0 30px 60px -20px rgba(0,0,0,0.8), 0 0 0 1px rgba(124,92,240,0.15);
+    }
+    body {
+      background-color: var(--bg-deep);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-soft);
+      line-height: 1.5;
+      overflow-x: hidden;
+      position: relative;
+    }
+    /* animated gradient mesh */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(circle at 25% 20%, rgba(124, 92, 240, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(62, 217, 255, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 5% 80%, rgba(255, 159, 92, 0.08) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: -2;
+      animation: breathe 22s infinite alternate;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjAgMjBhMTAgMTAgMCAwIDEgMTAgMTAgMTAgMTAgMCAwIDEtMTAgMTAgMTAgMTAgMCAwIDEtMTAtMTAgMTAgMTAgMCAwIDEgMTAtMTB6IiBmaWxsPSJub25lIiBzdHJva2U9InJnYmEoMTI0LDkyLDI0MCwwLjA0KSIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48L3N2Zz4=') repeat;
+      opacity: 0.2;
+      pointer-events: none;
+      z-index: -1;
+    }
+    @keyframes breathe {
+      0% { opacity: 0.5; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.03); }
+    }
+
+    /* modern scroll */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #10121e; }
+    ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 8px; }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 5%;
+    }
+
+    /* header */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(10, 12, 25, 0.7);
+      backdrop-filter: blur(40px) saturate(200%);
+      border-bottom: 1px solid var(--border-dim);
+      transition: 0.2s;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.2rem 5%;
+      max-width: 1400px;
+      margin: 0 auto;
+      flex-wrap: wrap;
+    }
+    .logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 2rem;
+      background: linear-gradient(145deg, #fff, var(--secondary), var(--primary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -1px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 3rem;
+      list-style: none;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-soft);
+      font-weight: 600;
+      font-size: 1rem;
+      position: relative;
+      transition: 0.2s;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 0%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 3px;
+      transition: width 0.25s;
+    }
+    .nav-links a:hover { color: white; }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* social icons in header */
+    .header-social {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+    }
+    .header-social a {
+      color: var(--text-soft);
+      font-size: 1.2rem;
+      transition: 0.2s;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(124,92,240,0.1);
+      border: 1px solid var(--border-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .header-social a:hover {
+      color: white;
+      background: var(--primary);
+      border-color: var(--primary);
+      transform: translateY(-3px);
+    }
+    .hire-chip {
+      background: rgba(124, 92, 240, 0.15);
+      border: 1px solid var(--border-dim);
+      padding: 0.7rem 2rem;
+      border-radius: 60px;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      backdrop-filter: blur(10px);
+      margin-left: 0.5rem;
+    }
+    .hire-chip:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      transform: scale(1.06);
+      box-shadow: 0 10px 25px var(--primary);
+    }
+
+    /* HERO with profile photo */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 120px 5% 80px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 4rem;
+      align-items: center;
+      width: 100%;
+    }
+    /* profile photo container - bigger */
+    .profile-container {
+      margin-bottom: 1.8rem;
+      display: inline-block;
+    }
+    .profile-img {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid var(--primary);
+      box-shadow: 0 0 40px var(--primary-glow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      animation: profile-glow 4s infinite alternate;
+    }
+    .profile-img:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 60px var(--secondary);
+    }
+    @keyframes profile-glow {
+      0% { box-shadow: 0 0 25px var(--primary); }
+      100% { box-shadow: 0 0 55px var(--secondary); }
+    }
+    .hero-tagline {
+      display: inline-flex;
+      gap: 0.7rem;
+      background: rgba(124,92,240,0.1);
+      border: 1px solid var(--border-dim);
+      backdrop-filter: blur(8px);
+      border-radius: 60px;
+      padding: 0.5rem 1.7rem;
+      margin-bottom: 2rem;
+      color: var(--secondary);
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .hero h1 {
+      font-size: clamp(3rem, 6vw, 5.2rem);
+      font-weight: 800;
+      font-family: 'Space Grotesk', sans-serif;
+      line-height: 1.1;
+      color: white;
+      margin-bottom: 1.5rem;
+    }
+    .gradient-text {
+      background: linear-gradient(145deg, var(--primary), var(--secondary), var(--accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-para {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin-bottom: 2.5rem;
+    }
+    .btn-group {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      margin-bottom: 3rem;
+    }
+    .btn-primary {
+      background: linear-gradient(145deg, var(--primary), #5b41d9);
+      border: none;
+      padding: 1rem 2.8rem;
+      border-radius: 60px;
+      color: white;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      text-decoration: none;
+      box-shadow: 0 20px 35px -8px var(--primary-glow);
+      transition: 0.2s;
+    }
+    .btn-primary:hover { transform: scale(1.05); box-shadow: 0 28px 45px -5px var(--primary); }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      padding: 1rem 2.8rem;
+      border-radius: 60px;
+      color: white;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: 0.2s;
+    }
+    .btn-outline:hover { border-color: var(--primary); background: rgba(124,92,240,0.1); }
+
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+    }
+    .stat h3 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      background: linear-gradient(145deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .stat p { color: var(--text-muted); font-size: 0.8rem; letter-spacing: 1px; }
+
+    .hero-visual {
+      background: rgba(20, 24, 36, 0.7);
+      backdrop-filter: blur(20px);
+      border-radius: 38px;
+      border: 1px solid var(--border-dim);
+      box-shadow: var(--shadow-heavy);
+      padding: 2.2rem;
+    }
+    .code-window {
+      background: #0d0f1a;
+      border-radius: 22px;
+      padding: 1.8rem;
+      border: 1px solid #2d314d;
+      font-family: 'Space Grotesk', monospace;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+    }
+    .code-line { color: #a3b3d6; }
+    .code-line span { color: var(--secondary); font-weight: 500; }
+    .skill-chips {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1.8rem;
+      flex-wrap: wrap;
+    }
+    .skill-chip {
+      background: rgba(124,92,240,0.15);
+      border: 1px solid rgba(124,92,240,0.4);
+      border-radius: 60px;
+      padding: 0.4rem 1.2rem;
+      font-size: 0.85rem;
+      color: var(--secondary);
+    }
+
+    /* infinite carousel */
+    .skills-section { padding: 80px 5%; }
+    .section-head { text-align: center; margin-bottom: 4rem; }
+    .eyebrow {
+      color: var(--secondary);
+      letter-spacing: 4px;
+      font-size: 0.8rem;
+      background: rgba(124,92,240,0.1);
+      display: inline-block;
+      padding: 0.3rem 2rem;
+      border-radius: 60px;
+      border: 1px solid var(--border-dim);
+      margin-bottom: 1rem;
+    }
+    .section-head h2 {
+      font-size: 3rem;
+      font-weight: 800;
+      color: white;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .marquee-wrapper {
+      width: 100%;
+      overflow: hidden;
+      mask: linear-gradient(90deg, transparent, white 10%, white 90%, transparent);
+      -webkit-mask: linear-gradient(90deg, transparent, white 10%, white 90%, transparent);
+      padding: 1.5rem 0;
+    }
+    .marquee-track {
+      display: flex;
+      gap: 2rem;
+      width: max-content;
+      animation: scroll 50s linear infinite;
+    }
+    .marquee-track:hover { animation-play-state: paused; }
+    @keyframes scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(calc(-50% - 1rem)); }
+    }
+    .skill-card {
+      min-width: 200px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 48px;
+      padding: 2.2rem 1rem;
+      text-align: center;
+      backdrop-filter: blur(5px);
+      transition: all 0.25s;
+    }
+    .skill-card:hover {
+      border-color: var(--primary);
+      background: var(--bg-hover);
+      transform: translateY(-12px);
+      box-shadow: 0 20px 35px -8px var(--primary);
+    }
+    .skill-card i {
+      font-size: 3.5rem;
+      background: linear-gradient(145deg, white, var(--primary-light, #a494f5));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 0.8rem;
+    }
+    .skill-card .name { font-weight: 700; font-size: 1.3rem; color: white; }
+    .skill-card .level { color: var(--text-muted); font-size: 0.8rem; }
+
+    /* PROJECTS */
+    .projects { padding: 80px 5%; }
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 2rem;
+    }
+    .project-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 36px;
+      overflow: hidden;
+      transition: 0.3s ease;
+      backdrop-filter: blur(8px);
+    }
+    .project-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-16px);
+      box-shadow: 0 35px 60px -20px #6c4fe0;
+    }
+    .project-img {
+      height: 210px;
+      background: #1f263f;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(124,92,240,0.3);
+    }
+    .project-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s;
+    }
+    .project-card:hover .project-img img { transform: scale(1.06); }
+    .project-body { padding: 2rem; }
+    .project-title {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 0.6rem;
+    }
+    .project-desc { color: var(--text-muted); margin-bottom: 1.2rem; }
+    .tech-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .pill {
+      background: rgba(124,92,240,0.15);
+      border: 1px solid rgba(124,92,240,0.3);
+      border-radius: 60px;
+      padding: 0.3rem 1.1rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+    .project-links { display: flex; gap: 1rem; }
+    .project-link {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 40px;
+      padding: 0.5rem 1.3rem;
+      text-decoration: none;
+      color: var(--text-soft);
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .project-link:hover { border-color: var(--primary); background: rgba(124,92,240,0.1); color: white; }
+
+    /* EXPERIENCE */
+    .experience { padding: 80px 5%; }
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .timeline-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 32px;
+      padding: 2.5rem;
+      transition: 0.2s;
+      border-left: 6px solid transparent;
+    }
+    .timeline-card:hover {
+      border-left-color: var(--primary);
+      background: var(--bg-hover);
+    }
+    .timeline-card h3 {
+      font-size: 1.9rem;
+      color: white;
+      margin-bottom: 0.3rem;
+    }
+    .timeline-meta { color: var(--secondary); font-weight: 600; margin-bottom: 0.8rem; }
+
+    /* ===== NEW CONTACT SECTION STYLES ===== */
+    .contact-panel {
+      background: rgba(20, 24, 40, 0.7);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-dim);
+      border-radius: 70px;
+      padding: 4rem 2rem;
+      text-align: center;
+    }
+    .contact-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      text-align: left;
+      margin-top: 2rem;
+    }
+    .contact-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+    }
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border-dim);
+      border-radius: 30px;
+      padding: 1.2rem 1.8rem;
+      transition: 0.2s;
+    }
+    .contact-item:hover {
+      border-color: var(--primary);
+      background: rgba(124,92,240,0.1);
+      transform: translateX(8px);
+    }
+    .contact-icon {
+      width: 50px;
+      height: 50px;
+      background: rgba(124,92,240,0.15);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: var(--secondary);
+    }
+    .contact-details h3 {
+      color: white;
+      font-size: 1.2rem;
+      margin-bottom: 0.2rem;
+    }
+    .contact-details p {
+      color: var(--text-muted);
+    }
+    .contact-form {
+      background: rgba(0,0,0,0.2);
+      border-radius: 40px;
+      padding: 2rem;
+      border: 1px solid var(--border-dim);
+    }
+    .form-group {
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+    .form-icon {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--secondary);
+      font-size: 1.1rem;
+    }
+    .form-group input, .form-group textarea {
+      width: 100%;
+      padding: 1rem 1rem 1rem 3rem;
+      background: rgba(10,12,25,0.6);
+      border: 1px solid var(--border-dim);
+      border-radius: 60px;
+      color: white;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      transition: 0.2s;
+    }
+    .form-group textarea {
+      border-radius: 30px;
+      resize: vertical;
+      min-height: 120px;
+      padding-top: 1rem;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+    .btn {
+      background: linear-gradient(145deg, var(--primary), #5b41d9);
+      border: none;
+      padding: 1rem 2.5rem;
+      border-radius: 60px;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 20px 30px -8px var(--primary);
+    }
+    #error {
+      margin-top: 1rem;
+      min-height: 2rem;
+    }
+
+    /* Portfolio URL section */
+    .portfolio-url-section {
+      margin-top: 3rem;
+      text-align: center;
+    }
+    .url-container {
+      display: flex;
+      gap: 0.8rem;
+      max-width: 600px;
+      margin: 1rem auto 0;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border-dim);
+      border-radius: 60px;
+      padding: 0.5rem;
+    }
+    .url-container input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 0.8rem 1.5rem;
+      color: white;
+      font-size: 1rem;
+      outline: none;
+    }
+    .url-container button {
+      background: var(--primary);
+      border: none;
+      border-radius: 60px;
+      padding: 0.8rem 2rem;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .url-container button:hover {
+      background: var(--secondary);
+      color: black;
+    }
+
+    /* Resume download section */
+    .resume-section {
+      text-align: center;
+      margin: 3rem 0 0;
+    }
+    .resume-btn {
+      background: rgba(124,92,240,0.1);
+      border: 1.5px solid var(--primary);
+      padding: 1rem 3rem;
+      border-radius: 60px;
+      color: white;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 1rem;
+      transition: 0.2s;
+    }
+    .resume-btn:hover {
+      background: var(--primary);
+      transform: scale(1.05);
+      box-shadow: 0 20px 30px -8px var(--primary);
+    }
+
+    /* Footer */
+    footer {
+      background: rgba(10,12,25,0.8);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border-dim);
+      padding: 3rem 5% 2rem;
+      margin-top: 4rem;
+    }
+    .footer-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .footer-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(145deg, #fff, var(--secondary), var(--primary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .footer-text {
+      color: var(--text-muted);
+      max-width: 500px;
+      text-align: center;
+    }
+    .footer-social {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .footer-social a {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-size: 1.4rem;
+      transition: 0.2s;
+      text-decoration: none;
+    }
+    .footer-social a:hover {
+      background: var(--primary);
+      color: black;
+      transform: translateY(-8px);
+    }
+
+    .fade-up {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: all 0.8s cubic-bezier(0.2, 0.9, 0.1, 1);
+    }
+    .fade-up.appear { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .hero-visual { order: -1; }
+      .section-head h2 { font-size: 2.5rem; }
+      .profile-img { width: 130px; height: 130px; }
+      .contact-container { grid-template-columns: 1fr; }
+      .url-container { flex-direction: column; background: transparent; }
+      .url-container button { width: 100%; }
+      .header-social { margin-left: auto; }
+    }
+    @media (max-width: 600px) {
+      .header-social { display: none; } /* hide on very small screens if needed */
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <div class="logo">Sunil</div>
+      <ul class="nav-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#skills">Stack</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#experience">Resume</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+      <!-- Social icons in header -->
+      <div class="header-social">
+        <a href="https://github.com/Ssunil12345" target="_blank" title="GitHub"><i class="fab fa-github"></i></a>
+        <a href="https://linkedin.com/in/sunil-kumar-srinivasan-632a602b0" target="_blank" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+        <a href="https://www.facebook.com/profile.php?id=100008405767547&mibextid=ZbWKwL" target="_blank" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="https://www.instagram.com/_genuine_guy_8?igsh=MXJ4ajk3Mm5kNmN4cw==" target="_blank" title="Instagram"><i class="fab fa-instagram"></i></a>
+        <a href="https://wa.me/916381376319" target="_blank" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+      </div>
+      <div class="hire-chip" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Hire me</div>
+    </nav>
+  </header>
+
+  <section class="hero" id="home">
+    <div class="hero-grid container">
+      <div>
+        <div class="profile-container">
+          <!-- Replace with your actual photo path -->
+          <img src="https://res.cloudinary.com/djruersd0/image/upload/v1767281720/profile.jpg_ekbdvr.jpg" alt="Sunil Kumar" class="profile-img">
+        </div>
+        <div class="hero-tagline">App Developer</div>
+        <h1>Flutter <span class="gradient-text">architect</span> building API-driven ecosystems</h1>
+        <p class="hero-para">MVVM · Firebase · Google Maps · 12+ deployed apps. I turn complex requirements into smooth, production‑ready Flutter apps.</p>
+        <div class="btn-group">
+          <a href="#projects" class="btn-primary"><i class="fa-regular fa-arrow-down"></i> projects</a>
+          <a href="#contact" class="btn-outline"><i class="fa-regular fa-comment"></i> let's talk</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><h3>12+</h3><p>apps shipped</p></div>
+          <div class="stat"><h3>1K+</h3><p>downloads</p></div>
+          <div class="stat"><h3>1+</h3><p>years exp</p></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="code-window">
+          <div class="code-line"><span>class</span> ProductionApp <span>extends</span> ConsumerWidget {</div>
+          <div class="code-line">  <span>final</span> ApiRepository _repo;</div>
+          <div class="code-line">  <span>@override</span> build(context, ref) => </div>
+          <div class="code-line">    FutureBuilder&lt;List&lt;Analytics&gt;&gt;(</div>
+          <div class="code-line">      future: _repo.fetchMetrics(), ...</div>
+        </div>
+        <div class="skill-chips">
+          <span class="skill-chip">#Firebase</span>
+          <span class="skill-chip">#Riverpod</span>
+          <span class="skill-chip">#Maps</span>
+          <span class="skill-chip">#BLoC</span>
+          <span class="skill-chip">#Stripe</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- infinite carousel / skills -->
+  <section class="skills-section" id="skills">
+    <div class="section-head">
+      <span class="eyebrow">⚙️ toolchain</span>
+      <h2>technical <span class="gradient-text">mastery</span></h2>
+    </div>
+    <div class="marquee-wrapper">
+      <div class="marquee-track">
+        <!-- first set (10 cards) -->
+        <div class="skill-card"><i class="fab fa-flutter"></i><div class="name">Flutter</div><div class="level">expert</div></div>
+        <div class="skill-card"><i class="fab fa-dart"></i><div class="name">Dart</div><div class="level">expert</div></div>
+        <div class="skill-card"><i class="fas fa-fire"></i><div class="name">Firebase</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-cloud"></i><div class="name">RESTful</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-map-location-dot"></i><div class="name">Maps SDK</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-database"></i><div class="name">Hive/Floor</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-lock"></i><div class="name">OAuth/JWT</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-credit-card"></i><div class="name">Stripe</div><div class="level">intermediate</div></div>
+        <div class="skill-card"><i class="fas fa-layer-group"></i><div class="name">MVVM</div><div class="level">expert</div></div>
+        <div class="skill-card"><i class="fab fa-git-alt"></i><div class="name">Git</div><div class="level">advanced</div></div>
+        <!-- duplicate set -->
+        <div class="skill-card"><i class="fab fa-flutter"></i><div class="name">Flutter</div><div class="level">expert</div></div>
+        <div class="skill-card"><i class="fab fa-dart"></i><div class="name">Dart</div><div class="level">expert</div></div>
+        <div class="skill-card"><i class="fas fa-fire"></i><div class="name">Firebase</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-cloud"></i><div class="name">RESTful</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-map-location-dot"></i><div class="name">Maps SDK</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-database"></i><div class="name">Hive/Floor</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-lock"></i><div class="name">OAuth/JWT</div><div class="level">advanced</div></div>
+        <div class="skill-card"><i class="fas fa-credit-card"></i><div class="name">Stripe</div><div class="level">intermediate</div></div>
+        <div class="skill-card"><i class="fas fa-layer-group"></i><div class="name">MVVM</div><div class="level">expert</div></div>
+        <div class="skill-card"><i class="fab fa-git-alt"></i><div class="name">Git</div><div class="level">advanced</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- projects -->
+  <section class="projects" id="projects">
+    <div class="section-head">
+      <span class="eyebrow">📲 real‑world apps</span>
+      <h2>featured <span class="gradient-text">projects</span></h2>
+    </div>
+    <div class="projects-grid container">
+      <!-- project 1 -->
+      <div class="project-card">
+        <div class="project-img"><img src="https://res.cloudinary.com/djruersd0/image/upload/v1771444130/image1_xq7x85.png" alt="Student Performance AI"></div>
+        <div class="project-body">
+          <div class="project-title">Student Performance AI</div>
+          <div class="project-desc">Predictive ML dashboards, Firebase sync, crash‑free 99.6%.</div>
+          <div class="tech-pills"><span class="pill">Flutter</span><span class="pill">ML Kit</span><span class="pill">Firebase</span></div>
+          <div class="project-links">
+            <!-- Replace # with actual GitHub repo URL -->
+            <a href="#" class="project-link"><i class="fab fa-github"></i> GitHub</a>
+            <a href="#" class="project-link"><i class="fas fa-play"></i> Live</a>
+          </div>
+        </div>
+      </div>
+      <!-- 2 -->
+      <div class="project-card">
+        <div class="project-img"><img src="https://res.cloudinary.com/djruersd0/image/upload/v1771444130/image2_fzuuxj.png" alt="TaskPro"></div>
+        <div class="project-body">
+          <div class="project-title">TaskPro · employee mgmt</div>
+          <div class="project-desc">Real‑time chat, role access, Node.js + Firestore, 99.5% crash‑free.</div>
+          <div class="tech-pills"><span class="pill">Flutter</span><span class="pill">Riverpod</span><span class="pill">Firestore</span></div>
+          <div class="project-links">
+            <a href="https://github.com/Ssunil12345/TaskflowPro-App" class="project-link"><i class="fab fa-github"></i> GitHub</a>
+            <a href="#" class="project-link"><i class="fas fa-play"></i> Live</a>
+          </div>
+        </div>
+      </div>
+      <!-- 3 -->
+      <div class="project-card">
+        <div class="project-img"><img src="https://res.cloudinary.com/djruersd0/image/upload/v1771444131/image3_ddoslg.png" alt="Xpenza"></div>
+        <div class="project-body">
+          <div class="project-title">Xpenza · expense tracker</div>
+          <div class="project-desc">Offline‑first Hive, receipt scanner, AI insights .</div>
+          <div class="tech-pills"><span class="pill">Flutter</span><span class="pill">BLoC</span><span class="pill">Hive</span></div>
+          <div class="project-links">
+            <a href="https://github.com/Ssunil12345/Xpenza-App" class="project-link"><i class="fab fa-github"></i> GitHub</a>
+            <a href="#" class="project-link"><i class="fas fa-play"></i> Live</a>
+          </div>
+        </div>
+      </div>
+      <!-- 4 -->
+      <div class="project-card">
+        <div class="project-img"><img src="https://res.cloudinary.com/djruersd0/image/upload/v1771444130/image4_vivpbw.png" alt="VoiceAssist AI"></div>
+        <div class="project-body">
+          <div class="project-title">VoiceAssist AI</div>
+          <div class="project-desc">Offline wake word, OpenAI integration, smart home skill.</div>
+          <div class="tech-pills"><span class="pill">Flutter</span><span class="pill">Speech</span><span class="pill">OpenAI</span></div>
+          <div class="project-links">
+            <a href="#" class="project-link"><i class="fab fa-github"></i> GitHub</a>
+            <a href="#" class="project-link"><i class="fas fa-play"></i> Live</a>
+          </div>
+        </div>
+      </div>
+      <!-- 5 -->
+      <div class="project-card">
+        <div class="project-img"><img src="https://res.cloudinary.com/djruersd0/image/upload/v1771444130/image5_dyd5ti.png" alt="ServiceMap"></div>
+        <div class="project-body">
+          <div class="project-title">ServiceMap · geo‑services</div>
+          <div class="project-desc">Real‑time provider tracking, Geofire, Google Maps.</div>
+          <div class="tech-pills"><span class="pill">Flutter</span><span class="pill">Maps</span><span class="pill">Geofire</span></div>
+          <div class="project-links">
+            <a href="#" class="project-link"><i class="fab fa-github"></i> GitHub</a>
+            <a href="#" class="project-link"><i class="fas fa-play"></i> Live</a>
+          </div>
+        </div>
+      </div>
+      <!-- 6 -->
+      <div class="project-card">
+        <div class="project-img"><img src="https://res.cloudinary.com/djruersd0/image/upload/v1771444130/image6_ehm7y3.png" alt="ShopHub"></div>
+        <div class="project-body">
+          <div class="project-title">ShopHub · e‑commerce</div>
+          <div class="project-desc">Stripe, FCM, wishlist, order tracking.</div>
+          <div class="tech-pills"><span class="pill">Flutter</span><span class="pill">Stripe</span><span class="pill">REST</span></div>
+          <div class="project-links">
+            <a href="#" class="project-link"><i class="fab fa-github"></i> GitHub</a>
+            <a href="#" class="project-link"><i class="fas fa-play"></i> Live</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- experience -->
+  <section class="experience" id="experience">
+    <div class="section-head">
+      <span class="eyebrow">⚡ track record</span>
+      <h2>professional <span class="gradient-text">journey</span></h2>
+    </div>
+    <div class="timeline container">
+      <div class="timeline-card">
+        <h3>Flutter developer @ Aislyn Technologies</h3>
+        <div class="timeline-meta">2025 – present · 1+ years</div>
+        <p>Architected 8+ production apps (MVVM). Integrated 15+ REST APIs, Firebase Auth, Firestore. Coordinated with backend teams, achieved 99.6% crash‑free.</p>
+      </div>
+      <div class="timeline-card">
+        <h3>Freelance Flutter</h3>
+        <div class="timeline-meta">2024 · remote</div>
+        <p>Delivered 4 end‑to‑end apps for Clients. Specialised in API layer, Google Maps, state management (Riverpod/BLoC).</p>
+      </div>
+      <div class="timeline-card">
+        <h3>API integration & backend coordination</h3>
+        <div class="timeline-meta">cross‑functional</div>
+        <p>Deep experience designing REST contracts, OAuth/JWT, real‑time Firestore, debugging production API errors.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT + RESUME + PORTFOLIO URL -->
+  <section class="contact" id="contact">
+    <div class="contact-panel container">
+      <span class="eyebrow">📬 connect</span>
+      <h2 style="font-size: 3rem; color: white; font-weight: 800;">Let's build <span class="gradient-text">together</span></h2>
+      
+      <div class="contact-container">
+        <!-- Left: contact info -->
+        <div class="contact-info">
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fas fa-envelope"></i></div>
+            <div class="contact-details"><h3>Email</h3><p>sunilmyth28@gmail.com</p></div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fas fa-phone"></i></div>
+            <div class="contact-details"><h3>Phone</h3><p>+91 6381376319</p></div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
+            <div class="contact-details"><h3>Location</h3><p>Bengaluru, Karnataka</p></div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon"><i class="fas fa-clock"></i></div>
+            <div class="contact-details"><h3>Available For</h3><p>Freelance & Full-time</p></div>
+          </div>
+        </div>
+        <!-- Right: contact form -->
+        <div class="contact-form">
+          <form action="https://formspree.io/f/xykyepaw" method="POST" onsubmit="return validateForm()">
+            <div class="form-group">
+              <i class="fas fa-user form-icon"></i>
+              <input type="text" id="name" name="name" placeholder="Your Name" required>
+            </div>
+            <div class="form-group">
+              <i class="fas fa-envelope form-icon"></i>
+              <input type="email" id="email" name="email" placeholder="Your Email" required>
+            </div>
+            <div class="form-group">
+              <i class="fas fa-comment form-icon"></i>
+              <textarea id="message" name="message" placeholder="Your Message" required></textarea>
+            </div>
+            <input type="hidden" name="_subject" value="New Contact from Portfolio!">
+            <input type="text" name="_gotcha" style="display:none">
+            <button type="submit" class="btn"><i class="fas fa-paper-plane"></i> Send Message</button>
+          </form>
+          <p id="error"></p>
+        </div>
+      </div>
+
+      <!-- Portfolio URL copy section -->
+      <div class="portfolio-url-section">
+        <h3 style="color: white; margin-bottom: 0.5rem;">Share my portfolio</h3>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">Copy the link to share with others</p>
+        <div class="url-container">
+          <input type="text" id="portfolio-url" value="https://sunil-portfolio-8.netlify.app/" readonly>
+          <button onclick="copyPortfolioUrl()"><i class="fas fa-copy"></i> Copy URL</button>
+        </div>
+      </div>
+
+      <!-- Resume download section -->
+      <div class="resume-section">
+        <a href="C:\Users\asus\OneDrive\Desktop\my-portfolio-main\resume\SunilKumar.Resume.pdf" download class="resume-btn"><i class="fas fa-download"></i> Download My Resume</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer with social links -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-logo">Sunil Kumar</div>
+      <p class="footer-text">Passionate Flutter developer creating innovative Apps. Let's build something amazing together!</p>
+      <div class="footer-social">
+        <a href="https://github.com/Ssunil12345" target="_blank"><i class="fab fa-github"></i></a>
+        <a href="https://linkedin.com/in/sunil-kumar-srinivasan-632a602b0" target="_blank"><i class="fab fa-linkedin"></i></a>
+        <a href="https://www.instagram.com/_genuine_guy_8?igsh=MXJ4ajk3Mm5kNmN4cw==" target="_blank"><i class="fab fa-instagram"></i></a>
+        <a href="https://www.facebook.com/profile.php?id=100008405767547&mibextid=ZbWKwL" target="_blank"><i class="fab fa-facebook"></i></a>
+        <a href="https://wa.me/916381376319" target="_blank"><i class="fab fa-whatsapp"></i></a>
+      </div>
+      <p style="color: var(--text-muted); margin-top: 1rem;">© 2025 Sunil Kumar — Flutter engineer</p>
+    </div>
+  </footer>
+
+  <script>
+    // ===== PREMIUM PORTFOLIO SCRIPT =====
+    (function() {
+      // intersection reveal
+      const faders = document.querySelectorAll('.fade-up');
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(e => e.target.classList.toggle('appear', e.isIntersecting));
+      }, { threshold: 0.2 });
+      document.querySelectorAll('section, .project-card, .timeline-card').forEach(el => {
+        el.classList.add('fade-up');
+        observer.observe(el);
+      });
+      
+      // smooth nav
+      document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+          e.preventDefault();
+          const target = document.querySelector(this.getAttribute('href'));
+          if (target) target.scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+    })();
+
+    // ===== NEW FUNCTIONS =====
+    function validateForm() {
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const message = document.getElementById("message").value.trim();
+      const error = document.getElementById("error");
+      
+      error.textContent = "";
+      
+      if (name === "") { error.textContent = "Name is required"; return false; }
+      if (email === "") { error.textContent = "Email is required"; return false; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { error.textContent = "Valid email required"; return false; }
+      if (message === "") { error.textContent = "Message is required"; return false; }
+      if (message.length < 10) { error.textContent = "Message must be at least 10 characters"; return false; }
+      
+      error.style.color = "#4CD964";
+      error.textContent = "🎉 Sending...";
+      return true; // let Formspree handle submission
+    }
+
+    function copyPortfolioUrl() {
+      const urlInput = document.getElementById('portfolio-url');
+      urlInput.select();
+      navigator.clipboard.writeText(urlInput.value).then(() => {
+        const error = document.getElementById('error');
+        error.textContent = "✅ Portfolio URL copied!";
+        error.style.color = "#4CD964";
+        setTimeout(() => error.textContent = "", 3000);
+      }).catch(() => {
+        document.execCommand('copy');
+        const error = document.getElementById('error');
+        error.textContent = "✅ Portfolio URL copied!";
+        error.style.color = "#4CD964";
+        setTimeout(() => error.textContent = "", 3000);
+      });
+    }
+
+    // Make functions global
+    window.validateForm = validateForm;
+    window.copyPortfolioUrl = copyPortfolioUrl;
+  </script>
+</body>
+</html>
