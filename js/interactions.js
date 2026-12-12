@@ -11,7 +11,6 @@
     const navToggle = P.select("[data-nav-toggle]");
     const mobileNav = P.select("[data-mobile-nav]");
     const desktopQuery = window.matchMedia("(min-width: 901px)");
-    const timeouts = [];
 
     P.yearlyStamp();
     document.documentElement.classList.add("is-enhanced");
@@ -106,12 +105,134 @@
       }
     }
 
-    /* Contact form: mailto fallback stays in the markup, JS adds a tidier message. */
+    /* In-page navigation. CSS scroll-behavior is intentionally left on auto
+       because it corrupts ScrollTrigger's pin measurements; tween the scroll
+       position here instead, the way a native smooth scroll would feel. */
+    let anchorTween = null;
+
+    const cancelAnchorScroll = () => {
+      if (!anchorTween) return;
+      anchorTween.kill();
+      anchorTween = null;
+    };
+
+    const scrollToAnchor = (target, immediate) => {
+      if (!target) return;
+
+      const root = document.documentElement;
+      const padTop = parseFloat(window.getComputedStyle(root).scrollPaddingTop) || 0;
+      const maxY = Math.max(0, root.scrollHeight - window.innerHeight);
+      const destination = Math.min(
+        maxY,
+        Math.max(0, target.getBoundingClientRect().top + window.pageYOffset - padTop)
+      );
+
+      cancelAnchorScroll();
+
+      if (immediate || !window.gsap || !P.motionAllowed()) {
+        window.scrollTo(0, destination);
+        return;
+      }
+
+      const proxy = { y: window.pageYOffset };
+      anchorTween = window.gsap.to(proxy, {
+        y: destination,
+        duration: Math.min(1.05, Math.max(0.35, Math.abs(destination - proxy.y) / 2200)),
+        ease: "power3.inOut",
+        onUpdate: () => window.scrollTo(0, proxy.y),
+        onComplete: () => {
+          anchorTween = null;
+        }
+      });
+    };
+
+    // A tweened scroll should yield immediately if the visitor takes over.
+    window.addEventListener("wheel", cancelAnchorScroll, { passive: true, signal });
+    window.addEventListener("touchstart", cancelAnchorScroll, { passive: true, signal });
+    window.addEventListener("pointerdown", cancelAnchorScroll, { passive: true, signal });
+    window.addEventListener("keydown", (event) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) {
+        cancelAnchorScroll();
+      }
+    }, { signal });
+
+    document.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const link = event.target.closest && event.target.closest('a[href^="#"]');
+      if (!link) return;
+
+      const hash = link.getAttribute("href");
+      if (!hash || hash === "#") return;
+
+      const target = document.getElementById(hash.slice(1));
+      if (!target) return;
+
+      event.preventDefault();
+      try {
+        window.history.pushState(null, "", hash);
+      } catch (error) {
+        // Local file previews can reject pushState; the scroll still works.
+      }
+      scrollToAnchor(target);
+    }, { signal });
+
+    signal.addEventListener("abort", cancelAnchorScroll, { once: true });
+
+    /* The intro loader locks scrolling, which can prevent the browser from
+       honouring a hash on first load. Apply it once the page is released. */
+    const applyInitialHash = () => {
+      if (signal.aborted || window.pageYOffset > 1) return;
+
+      const hash = window.location.hash;
+      if (!hash || hash.length < 2) return;
+
+      let id = hash.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch (error) {
+        return;
+      }
+
+      const target = document.getElementById(id);
+      if (target) scrollToAnchor(target, true);
+    };
+
+    if (typeof P.onIntroComplete === "function") {
+      P.onIntroComplete(applyInitialHash);
+    } else {
+      applyInitialHash();
+    }
+
+    /* Contact form: AJAX submit to Formspree. The form action is the native
+       fallback when JavaScript is unavailable. */
     const form = P.select("#contact-form");
     const formStatus = P.select("[data-form-status]");
     if (form) {
+      const submitButton = P.select(".contact-submit", form);
+      const submitLabel = submitButton ? P.select("span", submitButton) : null;
+      let submitting = false;
+
+      const setStatus = (message, state) => {
+        if (!formStatus) return;
+        formStatus.textContent = message;
+        if (state) formStatus.setAttribute("data-state", state);
+        else formStatus.removeAttribute("data-state");
+      };
+
+      const setLoading = (loading) => {
+        if (submitButton) {
+          submitButton.disabled = loading;
+          submitButton.classList.toggle("is-loading", loading);
+          submitButton.setAttribute("aria-busy", String(loading));
+        }
+        if (submitLabel) submitLabel.textContent = loading ? "Sending…" : "Send message";
+      };
+
       form.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (submitting) return;
 
         if (!form.checkValidity()) {
           form.reportValidity();
@@ -122,29 +243,42 @@
         const name = String(data.get("name") || "").trim();
         const email = String(data.get("email") || "").trim();
         const message = String(data.get("message") || "").trim();
-        const subject = `Portfolio enquiry from ${name || "a new contact"}`;
-        const body = [
-          `Name: ${name}`,
-          `Email: ${email}`,
-          "",
-          message
-        ].join("\n");
-
-        window.location.href = `mailto:itz.sunil.dev@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-        if (formStatus) {
-          formStatus.textContent = "Opening your email app with the details filled in…";
-          const timer = window.setTimeout(() => {
-            formStatus.textContent = "";
-          }, 7000);
-          timeouts.push(timer);
+        if (!name || !email || !message) {
+          form.reportValidity();
+          return;
         }
+
+        data.set("_subject", `Portfolio enquiry from ${name}`);
+
+        submitting = true;
+        setLoading(true);
+        setStatus("Sending your message…", "sending");
+
+        fetch(form.action, {
+          method: "POST",
+          body: data,
+          headers: { Accept: "application/json" },
+          signal
+        }).then((response) => {
+          if (!response.ok) {
+            throw new Error(`Form submission failed (${response.status})`);
+          }
+          return response.json().catch(() => ({}));
+        }).then(() => {
+          form.reset();
+          setStatus(`Thanks, ${name}. Your message has been sent.`, "success");
+        }).catch(() => {
+          if (signal.aborted) return;
+          setStatus("Something went wrong. Please email itz.sunil.dev@gmail.com directly.", "error");
+        }).finally(() => {
+          submitting = false;
+          setLoading(false);
+        });
       }, { signal });
     }
 
     return () => {
       controller.abort();
-      timeouts.forEach((timer) => window.clearTimeout(timer));
       const sentinel = document.querySelector("[data-scroll-sentinel]");
       if (sentinel) sentinel.remove();
       document.body.classList.remove("menu-open");

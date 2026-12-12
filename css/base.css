@@ -37,7 +37,11 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  /* Keep native/programmatic scrolls instant: ScrollTrigger measures pin
+     positions while it temporarily scrolls to 0, and CSS smooth scrolling
+     makes those measurements lag by the current scroll offset. Anchor links
+     are smoothed in JS instead (interactions.js). */
+  scroll-behavior: auto;
   scroll-padding-top: 6.5rem;
   scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;

@@ -304,13 +304,18 @@
       };
 
       state.setPinScroller(pinScroll);
-      ScrollTrigger.refresh();
+      // Boot-time refreshes are queued by main.js. Refreshing here as well can
+      // measure the page while the intro loader still locks scrolling.
 
       return () => {
         if (navTween) navTween.kill();
         state.setPinScroller(null);
         state.setMode("native");
+        if (st) st.kill();
         shift.kill();
+        gsap.set(state.pinTarget, {
+          clearProps: "position,top,left,right,bottom,width,height,maxWidth,maxHeight,margin,transform"
+        });
         gsap.set(state.track, { clearProps: "transform" });
       };
     });
